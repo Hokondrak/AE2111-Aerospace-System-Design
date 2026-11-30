@@ -1,3 +1,4 @@
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
@@ -212,7 +213,6 @@ feasible = ((W > D)                                                 # hole narro
             & (L - D / 2 >= gap_min)                                    # gap between hole edge and base
             & (D >= d_bolt_min)                                         # minimum bolt size
             & (T >= t_manuf)                                            # minimum manufacturable thickness
-            & np.isclose(W / D, 3)                                      # fixed width-to-hole ratio
             & (k * sigst < sigma_y) & (k * sigsbr < sigma_y) & (k * sigscy < sigma_y)
             & (k * sigroot < sigma_y))                                  # root: bending + axial + shear
 
@@ -227,11 +227,14 @@ for i_w in range(len(w_list)):
 # Mass of that thinnest lug for each (w, d). Thicker is always heavier, so t_min gives the lightest lug.
 mass_min = mass(t_min, l_over_d * d_list[None, :], w_list[:, None], d_list[None, :], rho)    # [w, d]
 
-# --- Optimum: lightest lug over the whole design space ---
-if np.all(np.isnan(mass_min)):
-    raise SystemExit("No design passes all checks: widen the design space (t_list, w_list, d_list) "
-                     "or relax a limit / check the loads.")
-i_w_opt, i_d_opt = np.unravel_index(np.nanargmin(mass_min), mass_min.shape)
+# --- Optimum: lightest lug on the fixed width-to-hole ratio W/D = 3 ---
+w_over_d = 3
+on_ratio = np.isclose(w_list[:, None] / d_list[None, :], w_over_d)                           # [w, d]
+mass_on_ratio = np.where(on_ratio, mass_min, np.nan)
+if np.all(np.isnan(mass_on_ratio)):
+    raise SystemExit(f"No design with W/D = {w_over_d} passes all checks: widen the design space "
+                     "(t_list, w_list, d_list) or relax a limit / check the loads.")
+i_w_opt, i_d_opt = np.unravel_index(np.nanargmin(mass_on_ratio), mass_min.shape)
 w_opt = w_list[i_w_opt]
 d_opt = d_list[i_d_opt]
 t_opt = t_min[i_w_opt, i_d_opt]
@@ -263,9 +266,11 @@ good_to_bad.set_bad('#d9d9d6')
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
 for ax, val, label in [(ax1, t_min * 1e3, 'minimum t [mm]'), (ax2, mass_min * 1e3, 'mass at minimum t [g]')]:
-    im = ax.pcolormesh(d_list * 1e3, w_list * 1e3, val, shading='auto', cmap=good_to_bad)
+    im = ax.pcolormesh(d_list * 1e3, w_list * 1e3, val, shading='auto', cmap=good_to_bad, rasterized=True)
     fig.colorbar(im, ax=ax, label=label)
-    ax.plot(d_opt * 1e3, w_opt * 1e3, marker='*', markersize=16, color='black', linestyle='none', label='lightest lug')
+    ax.axline((0, 0), slope=w_over_d, color='black', linestyle='--', linewidth=1, label=f'W/D = {w_over_d}')
+    ax.plot(d_opt * 1e3, w_opt * 1e3, marker='*', markersize=16, color='black', linestyle='none',
+            label=f'lightest lug at W/D = {w_over_d}')
     ax.set_xlabel('d [mm]')
     ax.set_ylabel('w [mm]  (e = w/2)')
     ax.legend(loc='lower right')
@@ -273,6 +278,7 @@ ax1.set_title('Thinnest lug passing all checks')
 ax2.set_title(f'Lug mass (rho = {rho}, l = {l_over_d} d)')
 fig.suptitle(f'SF = {SF}, FF = {FF}   (green = good, red = bad, grey = no design works)')
 plt.tight_layout()
+fig.savefig(Path(__file__).with_name('lug_design_space.pdf'))
 plt.show()
 
 
