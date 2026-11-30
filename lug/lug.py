@@ -342,21 +342,22 @@ plt.show()
 
 #cases: hot is 1, cold is 2
 
-#lug constants and bolts
-t_backplate = 0.001
+#lug constants and fasteners
+t_backplate = 0.002
 A_i = e_opt * w_opt + 0.5 * (w_opt*0.5)**2 * 3.1416 + 3.1416 * (w_opt * 0.5) * t_opt * 0.5 - (d_opt /2 ) ** 2 *3.1416
 A_e = e_opt * w_opt * 2 + 0.5 * (w_opt*0.5)**2 * 3.1416 * 2 + 3.1416 * (w_opt * 0.5) * t_opt - (d_opt /2 ) ** 2 *3.1416 *2 + w_opt * t_opt
 L_j = t_backplate + 0.005
+fastener_material = "Inconel"   # FILL IN: fastener material, shown in the thermal results table heading
 A_sm = 2.07e-6          # [m^2] M2 tensile stress area (update if using another value)
-E_b = 110e9             # [Pa] fastener Young's modulus (e.g., Ti-6Al-4V; update as needed)
-
+E_b = 200e9             # [Pa] fastener Young's modulus (inconel)
+phi = 0.32              #must be changed for each fastenr material
 
 #material constants, lug material is AL-7075
 alpha_absorb = 0.15
 epsilon_ir = 0.05
-alpha_thermal_expansion_clamped_partsc = 0.01
-alpha_thermal_expansion_fastenerb = 0.005
-E_modulus_lug = 10 ** 6
+alpha_thermal_expansion_clamped_partsc = 23.4e-6
+alpha_thermal_expansion_fastenerb = 13.0e-6
+E_modulus_lug = 71.7e9
 
 
 #Mercury constants, or just constants
@@ -375,8 +376,6 @@ for i in range(2):
         ) ** (1 / 4)
     )
 
-print("The temperature is from", T[0] ,"for hot to", T[1] ,"for cold")
-
 #temperature equilibrium / conduction
 T_WP2_hot_bus = 318
 T_WP2_cold_bus = 223
@@ -386,14 +385,11 @@ T_WP2_cold2_eclipse_solarpanel = 75
 T_ref = 15 + 273.15
 
 temperature_differential = [T[0] - T_ref, T[1] - T_ref] #max hot to reference, min T to reference
-print("The lug must sustain a +", temperature_differential[0], "difference and a ", temperature_differential[1])
 
 #thermal strain
 epsilon_expansion = [alpha_thermal_expansion_clamped_partsc * temperature_differential[0], alpha_thermal_expansion_clamped_partsc * temperature_differential[1]]
-print(f"The lug's free expansion would be {epsilon_expansion}") 
 
 #themally induced loads
-phi = 0.32
 F_deltaT = []
 F_deltaT_with_Lj = []
 
@@ -407,4 +403,20 @@ for i in range(2):
     )
     F_deltaT.append(f_th)
 
-print(f"F_deltaT (hot, cold) [N]: {F_deltaT}")
+# --- Thermal results summary ---
+cases = ['Hot', 'Cold']    # index 0 = hot, 1 = cold (same order as J_s, J_a, J_ir)
+title = f" Thermal analysis  (Al-7075 lug, {fastener_material} fasteners, T_ref = {T_ref:.2f} K)"
+rule = max(64, len(title) + 1)    # dividing lines stretch to fit a long material name
+print("\n" + "=" * rule)
+print(title)
+print("=" * rule)
+print(f" {'Case':<6}{'T [K]':>10}{'T [C]':>10}{'dT [K]':>10}{'eps_free [-]':>15}{'F_dT [N]':>12}")
+print("-" * rule)
+for i in range(2):
+    print(f" {cases[i]:<6}"
+          f"{T[i]:>10.2f}"
+          f"{T[i] - 273.15:>10.2f}"
+          f"{temperature_differential[i]:>+10.2f}"
+          f"{epsilon_expansion[i]:>+15.3e}"
+          f"{F_deltaT[i]:>+12.2f}")
+print("=" * rule)
