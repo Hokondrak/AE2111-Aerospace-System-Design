@@ -1,5 +1,5 @@
 import numpy as np
-import matplotlib as plt
+import matplotlib.pyplot as plt
 # from .pull_push_through_analysis_4_8 import *
 
 
@@ -72,6 +72,55 @@ def toString(is_tau_allowable_list):
     return outputString
 
 
+def minimal_thickness(
+    F_pt_max, safety_factor, tension_yield_stress, inner_diameter_of_fastener
+):
+    tau_yield_of_material = tension_yield_stress / (3**0.5)
+    return (
+        F_pt_max
+        * safety_factor
+        / (tau_yield_of_material * np.pi * inner_diameter_of_fastener)
+    )
+
+
+def minimal_thickness_relation(D_inner, safety_factor, Y):
+    tau_yield_of_material = Y / (3**0.5)
+    return (
+        (22.22 + 117.85 / (24 * 10 ** (-3) - 6 * D_inner))
+        * (3**0.5)
+        * safety_factor
+        / (np.pi * D_inner * Y)
+    )
+
+
+# D_inner = 1 * 10 ** (-3)
+# while D_inner <= 4.5 * 10 ** (-3):
+#     print(
+#         f"D_inner [mm] ({D_inner * 10**3}), Thickness [mm] : {minimal_thickness_relation(D_inner, 1.4, 530 * 10**6) * 10**3}\n"
+#     )
+#     D_inner = D_inner + (0.1 * 10 ** (-3))
+#
+
+
+def plot_minimal_thickness_relation(safety_factor, Y):
+    tau_yield_of_material = Y / (3**0.5)
+    x = np.linspace(0.1 / 1000, 3.5 / 1000, 100000)
+    D_inner_m = x
+    y = (
+        (22.22 + (117.85 / (24 * 10 ** (-3) - 6 * D_inner_m)))
+        * (3**0.5)
+        * safety_factor
+        / (np.pi * D_inner_m * Y)
+    )
+    plt.plot(D_inner_m * 1000, y * 1000)
+    plt.ylabel("Thickness [mm]")
+    plt.xlabel("D_inner [mm]")
+    plt.grid(True)
+    plt.show()
+
+
+plot_minimal_thickness_relation(1.4, 530 * 10**6)
 # input: [D_fi, thickness, F_pt_max, safety_factor, yield_shear_stress]
-input = [1, 2, 3, 4, 5]
-print(toString(is_tau_allowable(input)))
+# input = [2 * 10 ** (-3), 4 * 10 ** (-3), 11807.22, 1.4, 530 * 10**6]
+# print(toString(is_tau_allowable(input)))
+# print(f"Thickness [mm]: {minimal_thickness(5.634124762 * 10**3, 1.4, 530 * 10**6, 0.5 * 10 ** (-3)) * 10**3}\n")
