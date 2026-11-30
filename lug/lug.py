@@ -1,7 +1,10 @@
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
+import matplotlib as mpl
+import matplotlib.patheffects as pe
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Rectangle
 
 ###Inputs
 #Force
@@ -179,8 +182,8 @@ def mass(t, l, w, d, rho):
 # All in metres. 
 t_list = np.arange(0.05e-3, 3e-3, 0.05e-3)   # thickness       0.05 - 3 mm, step 0.05 mm
 l_list = np.arange(1e-3, 50e-3, 1e-3)        # length          1 - 50 mm,  step 1 mm 
-w_list = np.arange(1e-3, 60e-3, 0.5e-3)      # width           1 - 60 mm,  step 0.5 mm
-d_list = np.arange(1e-3, 30e-3, 0.5e-3)      # hole diameter   1 - 30 mm,  step 0.5 mm
+w_list = np.arange(25e-3, 60e-3, 0.5e-3)     # width           25 - 60 mm, step 0.5 mm  (below ~29 mm nothing passes)
+d_list = np.arange(2e-3, 30e-3, 0.5e-3)      # hole diameter   2 - 30 mm,  step 0.5 mm  (d_bolt_min = 3.2 mm)
 
 # Grid over (w, d, t)
 # Indexing is [i_w, i_d, i_t].
@@ -259,26 +262,76 @@ for name, sigma in stresses_opt.items():
 print(f"  root parts: bending = {sig_bending_root(f_z, m_x, l_opt, w_opt, t_opt)/1e6:.1f} MPa, "
       f"axial = {sig_axial_root(f_y, w_opt, t_opt)/1e6:.1f} MPa, shear = {tau_shear_root(f_z, w_opt, t_opt)/1e6:.1f} MPa")
 
-# Colour scheme: green = small (light, good), amber = middle, red = large (heavy, bad).
-# Grey = no t in the design space works for that (w, d).
-good_to_bad = LinearSegmentedColormap.from_list('good_to_bad', ['#0ca30c', '#fab219', '#d03b3b'])
-good_to_bad.set_bad('#d9d9d6')
+# --- Design-space figure (sized for an A4 report text width, fonts embedded as TrueType) ---
+# Sequential, perceptually uniform colour map: light = small value, dark = large value.
+# Grey hatching = no thickness in t_list makes that (w, d) pass every check.
+# Each grid point is drawn as one flat cell; infeasible cells are transparent so the hatching shows through.
+hatch_grey = '#e3e3e3'
+d_step, w_step = d_list[1] - d_list[0], w_list[1] - w_list[0]
+cmap = mpl.colormaps['viridis_r'].with_extremes(bad=mpl.colors.to_rgba(hatch_grey, alpha=0))
 
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-for ax, val, label in [(ax1, t_min * 1e3, 'minimum t [mm]'), (ax2, mass_min * 1e3, 'mass at minimum t [g]')]:
-    im = ax.pcolormesh(d_list * 1e3, w_list * 1e3, val, shading='auto', cmap=good_to_bad, rasterized=True)
-    fig.colorbar(im, ax=ax, label=label)
-    ax.axline((0, 0), slope=w_over_d, color='black', linestyle='--', linewidth=1, label=f'W/D = {w_over_d}')
-    ax.plot(d_opt * 1e3, w_opt * 1e3, marker='*', markersize=16, color='black', linestyle='none',
-            label=f'lightest lug at W/D = {w_over_d}')
-    ax.set_xlabel('d [mm]')
-    ax.set_ylabel('w [mm]  (e = w/2)')
-    ax.legend(loc='lower right')
-ax1.set_title('Thinnest lug passing all checks')
-ax2.set_title(f'Lug mass (rho = {rho}, l = {l_over_d} d)')
-fig.suptitle(f'SF = {SF}, FF = {FF}   (green = good, red = bad, grey = no design works)')
-plt.tight_layout()
-fig.savefig(Path(__file__).with_name('lug_design_space.pdf'))
+
+def smooth_nan(a, sigma=1.5):
+    """Gaussian smoothing (sigma in grid cells) that ignores NaN cells; NaN cells stay NaN."""
+    x = np.arange(-int(3 * sigma), int(3 * sigma) + 1)
+    kernel = np.exp(-0.5 * (x / sigma)**2)
+    def blur(b):
+        for axis in (0, 1):
+            b = np.apply_along_axis(np.convolve, axis, b, kernel, mode='same')
+        return b
+    ok = np.isfinite(a)
+    with np.errstate(invalid='ignore'):
+        return np.where(ok, blur(np.where(ok, a, 0)) / blur(ok.astype(float)), np.nan)
+
+
+outline = [pe.Stroke(linewidth=2.6, foreground='white'), pe.Normal()]  # keeps black marks readable on dark cells
+no_design = f'No feasible design with t ≤ {t_list[-1]*1e3:.2f} mm'
+
+fig_style = {
+    'font.size': 8, 'axes.labelsize': 8, 'axes.titlesize': 8.5, 'xtick.labelsize': 7, 'ytick.labelsize': 7,
+    'legend.fontsize': 7.5, 'axes.linewidth': 0.6, 'xtick.major.width': 0.6, 'ytick.major.width': 0.6,
+    'hatch.linewidth': 0.5, 'pdf.fonttype': 42, 'savefig.dpi': 400,
+}
+with plt.rc_context(fig_style):
+    fig, (ax1, ax2) = plt.subplots(1, 2, sharey=True, figsize=(170 / 25.4, 78 / 25.4), layout='constrained')
+    panels = [
+        (ax1, t_min * 1e3,    '(a) Thinnest lug that passes all checks', 'Minimum thickness t (mm)', f'{t_opt*1e3:.2f} mm'),
+        (ax2, mass_min * 1e3, '(b) Lug mass at that thickness',          'Mass m (g)',
+         f'{mass_min[i_w_opt, i_d_opt]*1e3:.2f} g'),
+    ]
+    for ax, val, title, cbar_label, opt_text in panels:
+        ax.add_patch(Rectangle((0, 0), 1, 1, transform=ax.transAxes, facecolor=hatch_grey, edgecolor='#a6a6a6', linewidth=0,
+                               hatch='////', zorder=0))
+        im = ax.pcolormesh(d_list * 1e3, w_list * 1e3, val, shading='nearest', cmap=cmap, rasterized=True, zorder=1)
+        fig.colorbar(im, ax=ax, label=cbar_label, aspect=25, pad=0.02)
+        ax.axline((0, 0), slope=w_over_d, color='black', linestyle=(0, (4, 2)), linewidth=1.0,
+                  path_effects=outline, zorder=3)
+        ax.plot(d_opt * 1e3, w_opt * 1e3, marker='*', markersize=11, color='black', markeredgecolor='white',
+                markeredgewidth=0.8, linestyle='none', zorder=4)
+        ax.annotate(opt_text, (d_opt * 1e3, w_opt * 1e3), xytext=(7, -2), textcoords='offset points',
+                    ha='left', va='top', fontsize=7.5, zorder=5,
+                    bbox=dict(boxstyle='round,pad=0.2', facecolor='white', edgecolor='none', alpha=0.85))
+        ax.set_xlim((d_list[0] - d_step / 2) * 1e3, (d_list[-1] + d_step / 2) * 1e3)   # outer cell edges
+        ax.set_ylim((w_list[0] - w_step / 2) * 1e3, (w_list[-1] + w_step / 2) * 1e3)
+        ax.set_xlabel('Hole diameter d (mm)')
+        ax.set_title(title, loc='left')
+    ax1.set_ylabel('Lug width w (mm)')
+
+    ax1.text(23, 48, f't = {t_manuf*1e3:.2f} mm\n(manufacturing\nminimum)', ha='center', va='center', fontsize=7.5)
+
+    # Iso-mass lines, drawn on a lightly smoothed copy of the mass: t only comes in 0.05 mm steps,
+    # which otherwise makes the lines zig-zag where mass hardly changes with w.
+    cs = ax2.contour(d_list * 1e3, w_list * 1e3, smooth_nan(mass_min * 1e3), levels=[7.5, 10, 15, 20, 25, 30],
+                     colors='black', linewidths=0.5, alpha=0.75, zorder=2)
+    ax2.clabel(cs, fmt='%g g', fontsize=6.5, inline_spacing=2)
+
+    fig.legend(handles=[
+        Line2D([], [], color='black', linestyle=(0, (4, 2)), linewidth=1.0, label=f'W/D = {w_over_d}'),
+        Line2D([], [], color='black', marker='*', markersize=9, markeredgecolor='white', linestyle='none',
+               label=f'Lightest lug on W/D = {w_over_d}'),
+        Patch(facecolor='#e3e3e3', edgecolor='#a6a6a6', linewidth=0, hatch='////', label=no_design),
+    ], loc='outside lower center', ncols=3, frameon=False)
+    fig.savefig(Path(__file__).with_name('lug_design_space.pdf'))
 plt.show()
 
 
