@@ -20,15 +20,15 @@ t = None
 
 #material
 sigma_y = 500e6 #Pa
-rho = 2810    # [kg/m^3] aluminium (7075-T6); only scales the mass, doesn't change the optimum
+rho = 2810    # [kg/m^3] aluminium (7075-T6)
 
 #safety
-SF = 1.5      # safety factor -- placeholder, set to your project's value
-FF = 1.15     # fitting factor (chart notes: additional M.S. of 0.15 for fittings)
+SF = 1.5      # safety factor 
+FF = 1.15     # fitting factor 
 
-#limits (fit / manufacturing) -- placeholders, set to your design's values
+#limits (fit / manufacturing) 
 d_bolt_min = 3.2e-3   # [m] smallest hole: clearance hole for an M3 bolt
-gap_min    = 2e-3     # [m] smallest distance from the hole edge to the lug base (washer / nut / mating part)
+gap_min    = 2e-3     # [m] smallest distance from the hole edge to the lug base
 t_manuf    = 2e-3     # [m] thinnest plate that can be manufactured
 
 #MoI
@@ -64,9 +64,6 @@ KBRU_CURVES = {
 
 
 def interp_family(x, p, curves):
-    """Read a chart that has one curve per value of p (e.g. one curve per D/t).
-    Find the two curves that p lies between, read both at x, and blend linearly.
-    Outside the chart, the nearest edge value is used."""
     ps = sorted(curves)
     p = np.clip(p, ps[0], ps[-1])
     k = 0
@@ -107,17 +104,12 @@ KTU_AAV_ABR = np.array([0, 0.25, 0.6, 1.0, 1.4])
 KTU_VAL     = np.array([0, 0.30, 0.45, 0.52, 0.53])
 
 def aav_over_abr(w, d, e):
-    """Aav/Abr for a transverse load. Assumes the round end is concentric with the hole
-    (radius e). t cancels out, so everything is per unit thickness.
-      A1 = A4: cut from the 45-deg hole point to the straight edge -> w/2 - (D/2) sin45
-      A2 = A3: radial section through the round end               -> e - D/2"""
     a1 = a4 = w / 2 - (d / 2) * np.sin(np.pi / 4)
     a2 = a3 = e - d / 2
     a_av = 6 / (3 / a1 + 1 / a2 + 1 / a3 + 1 / a4)
     return a_av / d   # Abr per unit thickness = D
 
 def ktu_func(w, d, e):
-    """Ktu from Aav/Abr; clamped to the chart (0-1.4)."""
     return np.interp(aav_over_abr(w, d, e), KTU_AAV_ABR, KTU_VAL)
 
 
@@ -158,17 +150,17 @@ def sig_ty_max(Fu, d, t, kbry):  #Bolt Shear Strength
 def sig_tu_max(Ftu, d, t, ktu):  #Bolt Bending Strength
     return Ftu / (ktu * bearing_area(d, t))
 
-#failure formulas root: the lug is a cantilever of length l from its base, loaded at the hole centre
+#failure formulas root
 def sig_bending_root(f_z, m_x, l, w, t):  #In-plane bending at the root from the transverse load and M_x
-    M = f_z * l + abs(m_x)    # bending moment at the root: f_z on its lever arm + applied moment (worst case: same sign)
+    M = f_z * l + abs(m_x)    # bending moment at the root, worst case, same sign moment and force
     c = w / 2                 # distance from the neutral axis to the outer edge
-    I = t * w**3 / 12         # second moment of area of the root section (bending in the lug plane)
+    I = t * w**3 / 12         # second moment of area of the root section 
     return M * c / I
 
 def sig_axial_root(f_y, w, t):  #Axial stress at the root from the axial load
     return f_y / (w * t)
 
-def tau_shear_root(f_z, w, t):  #Peak transverse shear stress at the root (rectangle: 1.5 x average)
+def tau_shear_root(f_z, w, t):  #Peak transverse shear stress at the root
     return 1.5 * f_z / (w * t)
 
 def sig_von_mises(sigma, tau):  #Equivalent stress from a normal and a shear stress
@@ -180,17 +172,17 @@ def mass(t, l, w, d, rho):
 
 #Find Optimal w, t, d so that sigma_y is just satisfied.
 
+
 #design space:
 
 # All in metres. 
 t_list = np.arange(0.05e-3, 3e-3, 0.05e-3)   # thickness       0.05 - 3 mm, step 0.05 mm
-l_list = np.arange(1e-3, 50e-3, 1e-3)        # length          1 - 50 mm,  step 1 mm (mass only)
+l_list = np.arange(1e-3, 50e-3, 1e-3)        # length          1 - 50 mm,  step 1 mm 
 w_list = np.arange(1e-3, 60e-3, 0.5e-3)      # width           1 - 60 mm,  step 0.5 mm
 d_list = np.arange(1e-3, 30e-3, 0.5e-3)      # hole diameter   1 - 30 mm,  step 0.5 mm
 
-# Grid over (w, d, t). l is not a separate variable: it follows from d.
-# sparse=True keeps each axis as a thin array; stresses broadcast only over the
-# axes they depend on, so memory stays small. Indexing is [i_w, i_d, i_t].
+# Grid over (w, d, t)
+# Indexing is [i_w, i_d, i_t].
 W, D, T = np.meshgrid(w_list, d_list, t_list, indexing='ij', sparse=True)
 E = W / 2          # round-ended lug: outer radius e is fixed at half the width
 L = l_over_d * D   # base to hole centre is fixed at l_over_d hole diameters
@@ -223,7 +215,6 @@ feasible = ((W > D)                                                 # hole narro
             & np.isclose(W / D, 3)                                      # fixed width-to-hole ratio
             & (k * sigst < sigma_y) & (k * sigsbr < sigma_y) & (k * sigscy < sigma_y)
             & (k * sigroot < sigma_y))                                  # root: bending + axial + shear
-            # & (k * sigsty < sigma_y) & (k * sigstu < sigma_y))        # excluded
 
 # Heatmap over (w, d): smallest t that passes every check
 t_min = np.full((len(w_list), len(d_list)), np.nan)
@@ -328,7 +319,7 @@ T_WP2_cold2_eclipse_solarpanel = 75
 T_ref = 15 + 273.15
 
 temperature_differential = [T[0] - T_ref, T[1] - T_ref] #max hot to reference, min T to reference
-print("The lug must sustain a +", temperature_differential[0] "difference and a ", temperature_differential[1])
+print("The lug must sustain a +", temperature_differential[0], "difference and a ", temperature_differential[1])
 
 #thermal strain
 epsilon_expansion = [alpha_thermal_expansion * temperature_differential[0], alpha_thermal_expansion * temperature_differential[1]]
