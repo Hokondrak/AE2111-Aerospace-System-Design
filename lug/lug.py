@@ -283,16 +283,24 @@ plt.show()
 
 #cases: hot is 1, cold is 2
 
+#lug constants and bolts
+t_backplate = 0.001
+A_i = e_opt * w_opt + 0.5 * (w_opt*0.5)**2 * 3.1416 + 3.1416 * (w_opt * 0.5) * t_opt * 0.5 - (d_opt /2 ) ** 2 *3.1416
+A_e = e_opt * w_opt * 2 + 0.5 * (w_opt*0.5)**2 * 3.1416 * 2 + 3.1416 * (w_opt * 0.5) * t_opt - (d_opt /2 ) ** 2 *3.1416 *2 + w_opt * t_opt
+L_j = t_backplate + 0.005
+A_sm = 2.07e-6          # [m^2] M2 tensile stress area (update if using another value)
+E_b = 110e9             # [Pa] fastener Young's modulus (e.g., Ti-6Al-4V; update as needed)
 
-#material constants
-alpha_absorb = 0.09
-epsilon_ir = 0.76
-alpha_thermal_expansion = 0.01
-E_modulus = 10 ** 6
+
+#material constants, lug material is AL-7075
+alpha_absorb = 0.15
+epsilon_ir = 0.05
+alpha_thermal_expansion_clamped_partsc = 0.01
+alpha_thermal_expansion_fastenerb = 0.005
+E_modulus_lug = 10 ** 6
+
 
 #Mercury constants, or just constants
-A_i = 0.01
-A_e = 0.06
 J_s = [14000, 0]
 J_a = [740, 0]
 J_ir = [7960, 3]
@@ -322,5 +330,22 @@ temperature_differential = [T[0] - T_ref, T[1] - T_ref] #max hot to reference, m
 print("The lug must sustain a +", temperature_differential[0], "difference and a ", temperature_differential[1])
 
 #thermal strain
-epsilon_expansion = [alpha_thermal_expansion * temperature_differential[0], alpha_thermal_expansion * temperature_differential[1]]
-print(f"The lug's free expansion would be {epsilon_expansion}")
+epsilon_expansion = [alpha_thermal_expansion_clamped_partsc * temperature_differential[0], alpha_thermal_expansion_clamped_partsc * temperature_differential[1]]
+print(f"The lug's free expansion would be {epsilon_expansion}") 
+
+#themally induced loads
+phi = 0.32
+F_deltaT = []
+F_deltaT_with_Lj = []
+
+for i in range(2):
+    f_th = (
+        (alpha_thermal_expansion_clamped_partsc - alpha_thermal_expansion_fastenerb)
+        * temperature_differential[i]
+        * E_b
+        * A_sm
+        * (1 - phi)
+    )
+    F_deltaT.append(f_th)
+
+print(f"F_deltaT (hot, cold) [N]: {F_deltaT}")
