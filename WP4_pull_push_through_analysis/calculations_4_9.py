@@ -102,25 +102,135 @@ def minimal_thickness_relation(D_inner, safety_factor, Y):
 #
 
 
-def plot_minimal_thickness_relation(safety_factor, Y):
-    tau_yield_of_material = Y / (3**0.5)
-    x = np.linspace(0.1 / 1000, 3.5 / 1000, 100000)
-    D_inner_m = x
-    y = (
-        (22.22 + (117.85 / (24 * 10 ** (-3) - 6 * D_inner_m)))
+import matplotlib.colors as mcolors
+
+
+def plot_thickness_diameter_feasibility(safety_factor, Y, D_inner_mm=None, thickness_mm=None):
+
+    if D_inner_mm is None:
+        D_inner_mm = np.linspace(0.1, 6, 25)
+
+    if thickness_mm is None:
+        thickness_mm = np.linspace(0.1, 10, 25)
+
+    D_grid, t_grid = np.meshgrid(D_inner_mm, thickness_mm)
+
+    # Calculate Margin of Safety using your original equation
+    MS_grid = (
+        t_grid / 1000
+        /
+        (
+            (22.22 + (117.85 / (69 * 10**(-3) - 6 * D_grid / 1000)))
+            * (3**0.5)
+            * safety_factor
+            / (np.pi * D_grid / 1000 * Y)
+        )
+        - 1
+    )
+
+    works_grid = MS_grid >= 0
+
+    fig, ax = plt.subplots(figsize=(9, 6))
+
+    cmap = mcolors.ListedColormap(['#e74c3c', '#2ecc71'])
+
+    ax.pcolormesh(
+        D_grid,
+        t_grid,
+        works_grid.astype(int),
+        cmap=cmap,
+        vmin=0,
+        vmax=1,
+        shading='nearest',
+        edgecolors='white',
+        linewidth=1.5,
+        alpha=0.85,
+    )
+
+    # Annotate each cell with its MS value
+    for i in range(len(thickness_mm)):
+        for j in range(len(D_inner_mm)):
+            ax.text(
+                D_inner_mm[j],
+                thickness_mm[i],
+                f'{MS_grid[i, j]:.2f}',
+                ha='center',
+                va='center',
+                color='black',
+                fontsize=8,
+                fontweight='bold',
+            )
+
+    # Plot analytical critical thickness curve using original equation
+    D_fine = np.linspace(D_inner_mm[0], D_inner_mm[-1], 500)
+
+    t_crit = (
+        (22.22 + (117.85 / (69 * 10**(-3) - 6 * D_fine / 1000)))
         * (3**0.5)
         * safety_factor
-        / (np.pi * D_inner_m * Y)
+        / (np.pi * D_fine / 1000 * Y)
     )
-    plt.plot(D_inner_m * 1000, y * 1000)
-    plt.ylabel("Thickness [mm]")
-    plt.xlabel("D_inner [mm]")
-    plt.grid(True)
+
+    ax.plot(
+        D_fine,
+        t_crit * 1000,
+        color='black',
+        linestyle='--',
+        linewidth=2,
+        label='Critical Thickness (MS = 0)',
+    )
+
+    # Axis formatting
+    ax.set_xticks(D_inner_mm)
+    ax.set_yticks(thickness_mm)
+
+    step_t = thickness_mm[1] - thickness_mm[0] if len(thickness_mm) > 1 else 0.05
+
+    ax.set_ylim(
+        thickness_mm[0] - step_t / 2,
+        thickness_mm[-1] + step_t / 2,
+    )
+
+    ax.set_xlabel('Inner Diameter $D_{inner}$ [mm]', fontsize=12)
+    ax.set_ylabel('Thickness [mm]', fontsize=12)
+
+    ax.set_title(
+        f'Thickness-Diameter Feasibility for SF = {safety_factor} (Values = MS)',
+        fontsize=13,
+    )
+
+    # Legend
+    legend_handles = [
+        plt.Rectangle(
+            (0, 0), 1, 1,
+            color='#2ecc71',
+            alpha=0.85,
+            label='Pass (MS ≥ 0)',
+        ),
+        plt.Rectangle(
+            (0, 0), 1, 1,
+            color='#e74c3c',
+            alpha=0.85,
+            label='Fail (MS < 0)',
+        ),
+        plt.Line2D(
+            [0], [0],
+            color='black',
+            linestyle='--',
+            linewidth=2,
+            label='Critical Thickness (MS = 0)',
+        ),
+    ]
+
+    ax.legend(handles=legend_handles, loc='upper right')
+
+    plt.tight_layout()
     plt.show()
 
-
-plot_minimal_thickness_relation(1.4, 530 * 10**6)
+    return MS_grid, works_grid
 # input: [D_fi, thickness, F_pt_max, safety_factor, yield_shear_stress]
 # input = [2 * 10 ** (-3), 4 * 10 ** (-3), 11807.22, 1.4, 530 * 10**6]
 # print(toString(is_tau_allowable(input)))
 # print(f"Thickness [mm]: {minimal_thickness(5.634124762 * 10**3, 1.4, 530 * 10**6, 0.5 * 10 ** (-3)) * 10**3}\n")
+
+plot_thickness_diameter_feasibility(1.4, 530*10**6,None,None)
