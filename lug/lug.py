@@ -293,9 +293,13 @@ plt.show()
 #cases: hot is 1, cold is 2
 
 
-#constants
+#material constants
 alpha_absorb = 0.09
 epsilon_ir = 0.76
+alpha_thermal_expansion = 0.01
+E_modulus = 10 ** 6
+
+#Mercury constants, or just constants
 A_i = 0.01
 A_e = 0.06
 J_s = [14000, 0]
@@ -321,4 +325,11 @@ T_WP2_cold_bus = 223
 T_WP2_hot_solarpanel = 571
 T_WP2_cold1_solarpanel = 463
 T_WP2_cold2_eclipse_solarpanel = 75
+T_ref = 15 + 273.15
 
+temperature_differential = [T[0] - T_ref, T[1] - T_ref] #max hot to reference, min T to reference
+print("The lug must sustain a +", temperature_differential[0] "difference and a ", temperature_differential[1])
+
+#thermal strain
+epsilon_expansion = [alpha_thermal_expansion * temperature_differential[0], alpha_thermal_expansion * temperature_differential[1]]
+print(f"The lug's free expansion would be {epsilon_expansion}")
