@@ -295,8 +295,8 @@ fig_style = {
 with plt.rc_context(fig_style):
     fig, (ax1, ax2) = plt.subplots(1, 2, sharey=True, figsize=(170 / 25.4, 78 / 25.4), layout='constrained')
     panels = [
-        (ax1, t_min * 1e3,    '(a) Thinnest lug that passes all checks', 'Minimum thickness t (mm)', f'{t_opt*1e3:.2f} mm'),
-        (ax2, mass_min * 1e3, '(b) Lug mass at that thickness',          'Mass m (g)',
+        (ax1, t_min * 1e3,    '(a) Thinnest passing plate at each (d, w)', 'Minimum thickness t (mm)', f'{t_opt*1e3:.2f} mm'),
+        (ax2, mass_min * 1e3, '(b) Lug mass at that thickness',            'Mass m (g)',
          f'{mass_min[i_w_opt, i_d_opt]*1e3:.2f} g'),
     ]
     for ax, val, title, cbar_label, opt_text in panels:
