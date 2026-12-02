@@ -1,7 +1,7 @@
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
-
+n_f=4
 
 def tau_allowable(tau_pt, safety_factor):
     return tau_pt / safety_factor
@@ -75,8 +75,8 @@ def minimal_thickness(
 
 
 def minimal_thickness_relation(D_inner, safety_factor, Y):
-    return (
-        (22.22 + 117.85 / (24 * 10 ** (-3) - 6 * D_inner))
+    return abs(
+        ((-1457/n_f) -117.85 / (69 * 10 ** (-3) - 6 * D_inner))
         * (3**0.5)
         * safety_factor
         / (np.pi * D_inner * Y)
@@ -89,8 +89,8 @@ def compute_pull_push_feasibility(D_inner_mm, thickness_mm, safety_factor=1.4, Y
     denom = 69 * 10**(-3) - 6 * D_grid / 1000
 
     with np.errstate(divide='ignore', invalid='ignore'):
-        t_req_m = (
-            (22.22 + (117.85 / denom))
+        t_req_m = abs(
+            ((-1457/n_f) - (117.85 / denom))
             * (3**0.5)
             * safety_factor
             / (np.pi * D_grid / 1000 * Y)
@@ -143,8 +143,8 @@ def plot_thickness_diameter_feasibility(safety_factor, Y, D_inner_mm=None, thick
             )
 
     D_fine = np.linspace(D_inner_mm[0], min(D_inner_mm[-1], 11.4), 500)
-    t_crit = (
-        (22.22 + (117.85 / (69 * 10**(-3) - 6 * D_fine / 1000)))
+    t_crit = abs(
+        ((-1457/n_f) - (117.85 / (69 * 10**(-3) - 6 * D_fine / 1000)))
         * (3**0.5)
         * safety_factor
         / (np.pi * D_fine / 1000 * Y)

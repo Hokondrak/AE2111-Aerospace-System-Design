@@ -83,10 +83,10 @@ def whatIsAbsMaxF_yi(finalList):
 # Use this for input to get the
 # Note: A_i cancels out in the formula so you can put any dummy value there
 input = [
-    [0, -1, 3 * 10 ** (-3), 88.88, 117.85],
-    [1, -1, 3 * 10 ** (-3), 88.88, 117.85],
-    [2, -1, -3 * 10 ** (-3), 88.88, 117.85],
-    [3, -1, -3 * 10 ** (-3), 88.88, 117.85],
+    [0, -1, 3 * 10 ** (-3), -1457.35, 117.85],
+    [1, -1, 3 * 10 ** (-3), -1457.35, 117.85],
+    [2, -1, -3 * 10 ** (-3), -1457.35, 117.85],
+    [3, -1, -3 * 10 ** (-3), -1457.35, 117.85],
 ]
 
 # print(listOfFastenerAndPullThroughForce(input, len(input)))
