@@ -86,7 +86,7 @@ def minimal_thickness(
 def minimal_thickness_relation(D_inner, safety_factor, Y):
     tau_yield_of_material = Y / (3**0.5)
     return (
-        (22.22 + 117.85 / (24 * 10 ** (-3) - 6 * D_inner))
+        (22.22 + 117.85 / (69 * 10 ** (-3) - 6 * D_inner))
         * (3**0.5)
         * safety_factor
         / (np.pi * D_inner * Y)
@@ -108,7 +108,7 @@ import matplotlib.colors as mcolors
 def plot_thickness_diameter_feasibility(safety_factor, Y, D_inner_mm=None, thickness_mm=None):
 
     if D_inner_mm is None:
-        D_inner_mm = np.linspace(0.1, 6, 25)
+        D_inner_mm = np.linspace(1, 6, 25)
 
     if thickness_mm is None:
         thickness_mm = np.linspace(0.1, 10, 25)
