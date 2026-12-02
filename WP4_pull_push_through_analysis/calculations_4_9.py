@@ -131,7 +131,7 @@ def plot_thickness_diameter_feasibility(
 ):
 
     if D_inner_mm is None:
-        D_inner_mm = np.linspace(0.1, 6, 25)
+        D_inner_mm = np.linspace(1, 6, 25)
 
     if thickness_mm is None:
         thickness_mm = np.linspace(0.1, 10, 25)
@@ -327,4 +327,3 @@ plot_relation(1.4, 530 * 10**6)
 # print(f"Thickness [mm]: {minimal_thickness(5.634124762 * 10**3, 1.4, 530 * 10**6, 0.5 * 10 ** (-3)) * 10**3}\n")
 
 plot_thickness_diameter_feasibility(1.4, 530 * 10**6, None, None)
-
