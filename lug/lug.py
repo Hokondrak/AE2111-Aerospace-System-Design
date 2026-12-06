@@ -351,6 +351,8 @@ fastener_material = "Inconel"   # FILL IN: fastener material, shown in the therm
 A_sm = 2.07e-6          # [m^2] M2 tensile stress area (update if using another value)
 E_b = 200e9             # [Pa] fastener Young's modulus (inconel)
 phi = 0.32              #must be changed for each fastenr material
+print("AI", A_i)
+print("Ae", A_e)
 
 #material constants, lug material is AL-7075
 alpha_absorb = 0.15
