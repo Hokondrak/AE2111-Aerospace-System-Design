@@ -1,7 +1,6 @@
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
-import math
 
 from Bearing import compute_bearing_feasibility
 from Pull_push import compute_pull_push_feasibility
@@ -10,23 +9,26 @@ from Pull_push import compute_pull_push_feasibility
 def plot_combined_feasibility_grid(
     D,
     t2,
-    N_values=(2, 3, 4, 5),
+    N_values=(2, 4),
     M=1,
-    w=35,
+    w=34.5,
+    h=12.0,
     sigma_critical=359,
     safety_factor=1.4,
     Y=530 * 10**6,
     enforce_D_max_in_cells=True,
+    thermal_kwargs_bearing=None,
+    thermal_kwargs_pull_push=None,
 ):
-    """Plots a 2x2 grid of combined bearing and pull/push-through feasibility charts
-    for each value in N_values (default N = 2, 3, 4, 5), passing M and N to both checks.
+    """Plots a side-by-side grid of combined bearing and pull/push-through feasibility charts
+    for each value in N_values (default N = 2 and N = 4).
     """
     n_plots = len(N_values)
-    ncols = 2
+    ncols = min(2, n_plots)
     nrows = int(np.ceil(n_plots / ncols))
 
     fig, axes = plt.subplots(
-        nrows, ncols, figsize=(15, 5.5 * nrows), sharex=True, sharey=True
+        nrows, ncols, figsize=(7.5 * ncols, 5.8 * nrows), sharex=True, sharey=True
     )
     axes_flat = np.atleast_1d(axes).ravel()
     cmap = mcolors.ListedColormap(['#e74c3c', '#2ecc71'])
@@ -42,15 +44,17 @@ def plot_combined_feasibility_grid(
         ax = axes_flat[idx]
         number_fasteners = 2 * M * N
 
-        # 1. Run Bearing Check for this (M, N)
+        # 1. Run Bearing Check for this (M, N) with both w and h limits
         bearing_stress_grid, works_bearing, _, D_max = compute_bearing_feasibility(
             D,
             t2,
-            number_fasteners=number_fasteners,
             M=M,
             N=N,
             w=w,
+            h=h,
             sigma_critical=sigma_critical,
+            number_fasteners=number_fasteners,
+            thermal_kwargs=thermal_kwargs_bearing,
         )
 
         # 2. Run Pull/Push-Through Check for this (M, N)
@@ -61,6 +65,7 @@ def plot_combined_feasibility_grid(
             t2,
             safety_factor=safety_factor,
             Y=Y,
+            thermal_kwargs=thermal_kwargs_pull_push,
             W=w,
         )
 
@@ -116,13 +121,15 @@ def plot_combined_feasibility_grid(
             linewidth=2.2,
         )
 
+        gov_axis = 'h' if (h / (2.5 * M + 0.5)) <= (w / (2.5 * N + 0.5)) else 'w'
+
         # Formatting
         ax.set_xticks(D)
         ax.set_yticks(t2[:: max(1, len(t2) // 10)])
         ax.set_xlim(D[0] - step_d / 2, D[-1] + step_d / 2)
         ax.set_ylim(t2[0] - step_t / 2, t2[-1] + step_t / 2)
         ax.set_title(
-            f'N = {N}  (Total Fasteners = {number_fasteners}, $D_{{max}}$ = {D_max:.2f} mm)',
+            f'N = {N}  (Total = {number_fasteners}, $D_{{max}}$ = {D_max:.2f} mm [{gov_axis}-limited])',
             fontsize=11.5,
             fontweight='bold',
         )
@@ -166,7 +173,7 @@ def plot_combined_feasibility_grid(
     for extra_idx in range(n_plots, len(axes_flat)):
         axes_flat[extra_idx].set_visible(False)
 
-    # Interactive click handler across all 4 subplots
+    # Interactive click handler across subplots
     def on_click(event):
         for state in subplot_states:
             ax = state['ax']
@@ -244,35 +251,37 @@ def plot_combined_feasibility_grid(
         ),
     ]
 
+    n_label = ', '.join(str(n) for n in N_values)
     fig.suptitle(
-        f'Combined Bearing & Pull/Push Feasibility for N = 2..5 (M = {M}, incl. Thermal Loads — Click any cell)',
-        fontsize=14,
+        f'Combined Bearing & Pull/Push Feasibility for N = {n_label} (M = {M}, w = {w} mm, h = {h} mm)',
+        fontsize=13.5,
         fontweight='bold',
-        y=0.98,
+        y=0.97,
     )
     fig.legend(
         handles=legend_handles,
         loc='upper center',
-        bbox_to_anchor=(0.5, 0.945),
+        bbox_to_anchor=(0.5, 0.915),
         ncol=5,
         frameon=True,
         fontsize=9.5,
     )
 
-    plt.tight_layout(rect=[0, 0, 1, 0.91])
+    plt.tight_layout(rect=[0, 0, 1, 0.86])
     plt.show()
 
 
 if __name__ == '__main__':
-    M = 1                  # Number of columns (one side)
-    N_values = [2, 3, 4, 5]
+    M = 2                  # Number of columns (one side)
+    N_values = [2, 4]      # Only show N = 2 and N = 4
     w = 34.5               # Total width [mm]
-    sigma_critical = 359   # Bearing yield stress [MPa] (Al7075-T6)
+    h = 12.0               # Available orthogonal length [mm]
+    sigma_critical = 359   # Bearing yield stress [MPa]
     safety_factor = 1.4    # Pull/push safety factor
     Y = 530 * 10**6        # Tension yield stress [Pa]
 
-    D = np.linspace(1.0, 8.0, 15)     # Diameter range [mm]
-    t2 = np.linspace(0.05, 10.0, 50)  # Thickness range [mm]
+    D = np.linspace(1.0, 4.5, 8)     # Diameter range [mm]
+    t2 = np.linspace(0.05, 3.55, 36)   # Thickness range [mm]
 
     plot_combined_feasibility_grid(
         D=D,
@@ -280,6 +289,7 @@ if __name__ == '__main__':
         N_values=N_values,
         M=M,
         w=w,
+        h=h,
         sigma_critical=sigma_critical,
         safety_factor=safety_factor,
         Y=Y,

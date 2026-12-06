@@ -12,13 +12,13 @@ def _compute_thermal_force(
     e=None,
     alpha_absorb=0.15,
     epsilon_ir=0.05,
-    alpha_c=23.4e-6,
+    alpha_c=7.7e-6,
     alpha_b=13.0e-6,
     E_b=200e9,
-    phi=0.32,
+    phi=0.84,
     T_ref=15 + 273.15,
     power=0.0,
-    A_sm=2.07e-6,
+    A_sm=4.07e-6,
     scale_A_sm_with_d=False,
 ):
     """Computes thermally induced fastener force F_deltaT [N] for given (t, d) [m].
