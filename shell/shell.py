@@ -9,6 +9,10 @@ import numpy as np
 
 ### Meteoroid Impact depth formula:
 
-#t = projectile penetration
+#t = projectile penetration depth [cm]
+#m_p = mass projectile (g)
+#v_p = impact velocity [km/s]
+#rho_p = projectile density [g/cm^3]
+#k = cnst (mateiral)
 def impact_depth():
     return t = K * m_p**(0.352) * v_p**(0.875) * rho_p**(0.167)
