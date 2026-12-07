@@ -21,7 +21,7 @@ def check_criteria(L, R, t):#this function returns True if every criteria / requ
         return False
 
     #pressure stuff:
-
+    
 
     #shell buckling
     p = 1 #pressure difference
