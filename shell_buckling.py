@@ -27,7 +27,7 @@ v= 0.5 #shell's Poisson ratio
 E = 1000000 # shell's young modulus
 
 #constants for shell
-t1 = 1 #shell wall thickness
+t1 = 0.001 #shell wall thickness
 L = 1 #shell length
 R= 1 #shell radius
 p = 1 #pressure difference
