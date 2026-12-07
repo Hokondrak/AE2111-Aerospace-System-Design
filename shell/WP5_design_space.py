@@ -12,25 +12,25 @@ def cylinder_mass(rho, L, R, t):
 F_max_compressible = 200
 
 
-# --- Placeholder Checks (Replace with actual functions when available) ---
-def check_1(L, R, t):
-    # Example constraint: minimum slenderness / geometry check
-    return R < 2 * t
+F_applied_compressible = 200
+SF = 1.5
+def check_criteria(L, R, t):#this function returns True if every criteria / requirement / failure mode is passed and False if not
+    I = cylinder_I(R, t)
+    area = cylinder_cross_sectional_area(R, t)
+    
+    #euler buckling:
+    sigma_CR_euler_buckling = critical_euler_buckling_stress(E, I, area, L)
+    compressive_stress = applied_compressive_stress(F_applied_compressible, SF, area)
+
+    if compressive_stress > sigma_CR_euler_buckling:
+        return False
+
+    #pressure stuff:
 
 
-def check_2(L, R, t):
-    # Example constraint: placeholder for Euler buckling or stress check
-    return (L / R) < 20
 
 
-def check_3(L, R, t):
-    # Example constraint: placeholder for third failure mode
-    return (R * t) > 0.0005
-
-
-def check_criteria(L, R, t):
-    """Returns True only if all 3 design checks pass."""
-    return check_1(L, R, t) and check_2(L, R, t) and check_3(L, R, t)
+    return True #passed everything
 
 
 def evaluate_design_space(rho, L_vals, R_vals, t_vals):
@@ -100,6 +100,7 @@ def plot_design_space(valid_points, invalid_points, min_mass_config):
 if __name__ == "__main__":
     # Material density [kg/m^3] (e.g., aluminum ~2700)
     rho = 2700.0
+    E = 250
 
     # Define design variable ranges (adjust bounds and resolution as needed)
     L_range = np.linspace(0.5, 2.0, 15)
