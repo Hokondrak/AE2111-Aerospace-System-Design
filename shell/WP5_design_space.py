@@ -93,6 +93,10 @@ def plot_design_space(valid_points, invalid_points, min_mass_config):
     plt.show()
 
 
+
+    
+
+
 if __name__ == "__main__":
     # Material density [kg/m^3] (e.g., aluminum ~2700)
     rho = 2700.0
