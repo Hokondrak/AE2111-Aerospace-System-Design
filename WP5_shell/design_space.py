@@ -101,9 +101,9 @@ def plot_design_space(valid_points, invalid_points, min_mass_config):
 
 if __name__ == "__main__":
     # Material density [kg/m^3] (e.g., aluminum ~2700)
-    rho = 2700.0    #Al2219-T87 : 2.855 * 10^3 kg/m^3 , 
-    E = 250 * 10**6 #Al2219-T87 : 73.85 * 10^9 Pa , 
-    v= 0.5 #Al2219-T87 : 0.3365 , 
+    rho = 2700.0    #Al2219-T87 : 2.855 * 10^3 kg/m^3 , Ti-6Al-4V : 4.43 * 10^3 kg/m^3
+    E = 250 * 10**6 #Al2219-T87 : 73.85 * 10^9 Pa , Ti-6Al-4V : 114.5 * 10^9 Pa
+    v= 0.5 #Al2219-T87 : 0.3365 , TI-6AL-4V : 0.34
     F_applied_compressible = 200
     SF = 1.5
 
