@@ -19,16 +19,17 @@ def plot_combined_feasibility_grid(
     enforce_D_max_in_cells=True,
     thermal_kwargs_bearing=None,
     thermal_kwargs_pull_push=None,
+    save_path='feasibility_M1.png',
 ):
-    """Plots a side-by-side grid of combined bearing and pull/push-through feasibility charts
-    for each value in N_values (default N = 2 and N = 4).
+    """Plots a vertically stacked grid of combined bearing and pull/push-through
+    feasibility charts, saves a high-res PNG, and supports interactive click inspection.
     """
     n_plots = len(N_values)
-    ncols = min(2, n_plots)
-    nrows = int(np.ceil(n_plots / ncols))
+    ncols = 1
+    nrows = n_plots
 
     fig, axes = plt.subplots(
-        nrows, ncols, figsize=(7.5 * ncols, 5.8 * nrows), sharex=True, sharey=True
+        nrows, ncols, figsize=(8.2, 3.8 * nrows), sharex=True, sharey=True
     )
     axes_flat = np.atleast_1d(axes).ravel()
     cmap = mcolors.ListedColormap(['#e74c3c', '#2ecc71'])
@@ -44,7 +45,7 @@ def plot_combined_feasibility_grid(
         ax = axes_flat[idx]
         number_fasteners = 2 * M * N
 
-        # 1. Run Bearing Check for this (M, N) with both w and h limits
+        # 1. Run Bearing Check
         bearing_stress_grid, works_bearing, _, D_max = compute_bearing_feasibility(
             D,
             t2,
@@ -57,7 +58,7 @@ def plot_combined_feasibility_grid(
             thermal_kwargs=thermal_kwargs_bearing,
         )
 
-        # 2. Run Pull/Push-Through Check for this (M, N)
+        # 2. Run Pull/Push-Through Check
         MS_grid, works_pull_push = compute_pull_push_feasibility(
             D,
             M,
@@ -88,10 +89,11 @@ def plot_combined_feasibility_grid(
             shading='nearest',
             edgecolors='white',
             linewidth=1.0,
-            alpha=0.85,
+            alpha=0.88,
+            zorder=1,
         )
 
-        # 5. Plot Bearing Critical Contour (bearing_stress == sigma_critical)
+        # 5. Plot Bearing Critical Contour
         ax.contour(
             D_grid,
             T_grid,
@@ -99,10 +101,11 @@ def plot_combined_feasibility_grid(
             levels=[sigma_critical],
             colors='black',
             linestyles='--',
-            linewidths=1.8,
+            linewidths=2.2,
+            zorder=3,
         )
 
-        # 6. Plot Pull/Push-Through Critical Contour (MS == 0)
+        # 6. Plot Pull/Push-Through Critical Contour
         ax.contour(
             D_grid,
             T_grid,
@@ -110,48 +113,58 @@ def plot_combined_feasibility_grid(
             levels=[0.0],
             colors='#8e44ad',
             linestyles=':',
-            linewidths=2.2,
+            linewidths=2.6,
+            zorder=4,
         )
 
-        # 7. Plot Max Diameter Limit Line (dash-dot blue)
+        # 7. Plot Max Diameter Limit Line (if within plotted D range)
         ax.axvline(
             x=D_max,
             color='#2980b9',
             linestyle='-.',
-            linewidth=2.2,
+            linewidth=2.5,
+            zorder=5,
         )
 
         gov_axis = 'h' if (h / (2.5 * M + 0.5)) <= (w / (2.5 * N + 0.5)) else 'w'
 
-        # Formatting
+        # Formatting (show all 5 D ticks since D has 5 values)
         ax.set_xticks(D)
-        ax.set_yticks(t2[:: max(1, len(t2) // 10)])
+        ax.set_yticks(t2[:: max(1, len(t2) // 6)])
+        ax.tick_params(axis='both', labelsize=10.5)
         ax.set_xlim(D[0] - step_d / 2, D[-1] + step_d / 2)
         ax.set_ylim(t2[0] - step_t / 2, t2[-1] + step_t / 2)
         ax.set_title(
             f'N = {N}  (Total = {number_fasteners}, $D_{{max}}$ = {D_max:.2f} mm [{gov_axis}-limited])',
             fontsize=11.5,
             fontweight='bold',
+            pad=5,
         )
 
-        if idx // ncols == nrows - 1:
-            ax.set_xlabel('Fastener Diameter D (mm)', fontsize=11)
-        if idx % ncols == 0:
-            ax.set_ylabel('Thickness t (mm)', fontsize=11)
+        if idx == nrows - 1:
+            ax.set_xlabel('Fastener Diameter D (mm)', fontsize=11.5, fontweight='bold')
+        ax.set_ylabel('Thickness t (mm)', fontsize=11.5, fontweight='bold')
 
-        # Create per-subplot click tooltip
+        # Highlight marker for the clicked cell center
+        marker, = ax.plot(
+            [], [], marker='o', markersize=7.5, color='yellow',
+            markeredgecolor='black', markeredgewidth=1.5, zorder=50
+        )
+
+        # Unclipped high-zorder tooltip
         annot = ax.annotate(
             '',
             xy=(0, 0),
             xytext=(15, 15),
             textcoords='offset points',
             bbox=dict(
-                boxstyle='round,pad=0.45', fc='white', ec='black', lw=1.3, alpha=0.95
+                boxstyle='round,pad=0.5', fc='white', ec='black', lw=1.5, alpha=0.98
             ),
-            arrowprops=dict(arrowstyle='->', color='black', lw=1.3),
-            fontsize=8,
+            arrowprops=dict(arrowstyle='->', color='black', lw=1.5),
+            fontsize=8.5,
             fontweight='bold',
-            zorder=10,
+            annotation_clip=False,
+            zorder=100,
         )
         annot.set_visible(False)
 
@@ -159,6 +172,7 @@ def plot_combined_feasibility_grid(
             {
                 'ax': ax,
                 'annot': annot,
+                'marker': marker,
                 'N': N,
                 'number_fasteners': number_fasteners,
                 'D_max': D_max,
@@ -170,17 +184,16 @@ def plot_combined_feasibility_grid(
             }
         )
 
-    for extra_idx in range(n_plots, len(axes_flat)):
-        axes_flat[extra_idx].set_visible(False)
-
-    # Interactive click handler across subplots
+    # Interactive click handler across stacked subplots
     def on_click(event):
         for state in subplot_states:
             ax = state['ax']
             annot = state['annot']
+            marker = state['marker']
 
-            if event.inaxes != ax:
+            if event.inaxes != ax or event.xdata is None or event.ydata is None:
                 annot.set_visible(False)
+                marker.set_data([], [])
                 continue
 
             col = int(np.argmin(np.abs(D - event.xdata)))
@@ -199,38 +212,44 @@ def plot_combined_feasibility_grid(
 
                 overall = 'PASS' if (pass_b and pass_pp and pass_g) else 'FAIL'
 
+                marker.set_data([D[col]], [t2[row]])
                 annot.xy = (D[col], t2[row])
-                annot.set_text(
+                info_text = (
                     f'N={state["N"]} (Total={state["number_fasteners"]}) | D={D[col]:.2f} mm, t={t2[row]:.3f} mm -> {overall}\n'
                     f'• Bearing (Cold): {stress_val:.1f} / {sigma_critical} MPa ({"OK" if pass_b else "FAIL"})\n'
                     f'• Pull/Push MS (Hot): {ms_val:.2f} ({"OK" if pass_pp else "FAIL"})\n'
                     f'• Geom (D ≤ {d_max_val:.2f}): {"OK" if pass_g else "EXCEEDS"}'
                 )
+                annot.set_text(info_text)
 
-                x_offset = -245 if col > len(D) * 0.55 else 15
-                y_offset = -65 if row > len(t2) * 0.65 else 15
+                x_offset = -245 if col > len(D) * 0.5 else 15
+                y_offset = -65 if row > len(t2) * 0.6 else 15
                 annot.set_position((x_offset, y_offset))
                 annot.set_visible(True)
+
+                print("\n" + info_text)
             else:
                 annot.set_visible(False)
+                marker.set_data([], [])
 
-        fig.canvas.draw_idle()
+        fig.canvas.draw()
+        fig.canvas.flush_events()
 
     fig.canvas.mpl_connect('button_press_event', on_click)
 
     legend_handles = [
         plt.Rectangle(
-            (0, 0), 1, 1, color='#2ecc71', alpha=0.85, label='Pass Both Checks'
+            (0, 0), 1, 1, color='#2ecc71', alpha=0.88, label='Pass Both Checks'
         ),
         plt.Rectangle(
-            (0, 0), 1, 1, color='#e74c3c', alpha=0.85, label='Fail (≥ 1 Check)'
+            (0, 0), 1, 1, color='#e74c3c', alpha=0.88, label='Fail (≥ 1 Check)'
         ),
         plt.Line2D(
             [0],
             [0],
             color='black',
             linestyle='--',
-            linewidth=1.8,
+            linewidth=2.2,
             label=f'Bearing Limit (< {sigma_critical} MPa)',
         ),
         plt.Line2D(
@@ -238,7 +257,7 @@ def plot_combined_feasibility_grid(
             [0],
             color='#8e44ad',
             linestyle=':',
-            linewidth=2.2,
+            linewidth=2.6,
             label='Pull/Push Limit (MS ≥ 0)',
         ),
         plt.Line2D(
@@ -246,7 +265,7 @@ def plot_combined_feasibility_grid(
             [0],
             color='#2980b9',
             linestyle='-.',
-            linewidth=2.2,
+            linewidth=2.5,
             label='Max Diameter Limit ($D_{max}$)',
         ),
     ]
@@ -254,34 +273,43 @@ def plot_combined_feasibility_grid(
     n_label = ', '.join(str(n) for n in N_values)
     fig.suptitle(
         f'Combined Bearing & Pull/Push Feasibility for N = {n_label} (M = {M}, w = {w} mm, h = {h} mm)',
-        fontsize=13.5,
+        fontsize=12.5,
         fontweight='bold',
-        y=0.97,
+        y=0.985,
     )
     fig.legend(
         handles=legend_handles,
         loc='upper center',
-        bbox_to_anchor=(0.5, 0.915),
-        ncol=5,
+        bbox_to_anchor=(0.5, 0.945),
+        ncol=3,
         frameon=True,
         fontsize=9.5,
+        columnspacing=1.2,
+        handletextpad=0.5,
     )
 
-    plt.tight_layout(rect=[0, 0, 1, 0.86])
+    plt.subplots_adjust(
+        left=0.11, right=0.97, bottom=0.08, top=0.84, hspace=0.16
+    )
+
+    if save_path is not None:
+        fig.savefig(save_path, dpi=300, bbox_inches='tight', pad_inches=0.05)
+        print(f'Saved image to {save_path}')
+
     plt.show()
 
 
 if __name__ == '__main__':
-    M = 2                  # Number of columns (one side)
-    N_values = [2, 4]      # Only show N = 2 and N = 4
+    M = 1                  # Number of columns (one side)
+    N_values = [2, 4]      # Stacked vertically (N = 2 on top, N = 4 on bottom)
     w = 34.5               # Total width [mm]
     h = 12.0               # Available orthogonal length [mm]
     sigma_critical = 359   # Bearing yield stress [MPa]
     safety_factor = 1.4    # Pull/push safety factor
     Y = 530 * 10**6        # Tension yield stress [Pa]
 
-    D = np.linspace(1.0, 4.5, 8)     # Diameter range [mm]
-    t2 = np.linspace(0.05, 3.55, 36)   # Thickness range [mm]
+    D = np.linspace(2.0, 4.5, 6)       # Diameter range [mm]
+    t2 = np.linspace(0.05, 2.05, 21)   # Thickness range [mm]
 
     plot_combined_feasibility_grid(
         D=D,
@@ -294,4 +322,5 @@ if __name__ == '__main__':
         safety_factor=safety_factor,
         Y=Y,
         enforce_D_max_in_cells=True,
+        save_path='feasibility_M1.png',
     )
