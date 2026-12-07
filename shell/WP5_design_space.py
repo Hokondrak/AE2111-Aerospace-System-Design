@@ -8,12 +8,6 @@ from WP5_eulerbuckling import *
 def cylinder_mass(rho, L, R, t):
     return cylinder_cross_sectional_area(R, t) * L * rho
 
-
-F_max_compressible = 200
-
-
-F_applied_compressible = 200
-SF = 1.5
 def check_criteria(L, R, t):#this function returns True if every criteria / requirement / failure mode is passed and False if not
     I = cylinder_I(R, t)
     area = cylinder_cross_sectional_area(R, t)
@@ -101,6 +95,8 @@ if __name__ == "__main__":
     # Material density [kg/m^3] (e.g., aluminum ~2700)
     rho = 2700.0
     E = 250
+    F_applied_compressible = 200
+    SF = 1.5
 
     # Define design variable ranges (adjust bounds and resolution as needed)
     L_range = np.linspace(0.5, 2.0, 15)
