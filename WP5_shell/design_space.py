@@ -104,14 +104,18 @@ if __name__ == "__main__":
     rho = 2700.0
     E = 250 * 10**6
     v= 0.5 #shell's Poisson ratio
-    F_applied_compressible = 200
+    F_applied_compressible = 200000000
     SF = 1.5
+    
+    L_min, L_max = 3.15, 10.00
+    R_min, R_max = 0.467, 2.5
+    t_min, t_max = 0.1, 10
 
-    # Define design variable ranges (adjust bounds and resolution as needed)
-    L_range = np.linspace(0.5, 2.0, 15)
-    R_range = np.linspace(0.05, 0.3, 15)
-    t_range = np.linspace(0.001, 0.02, 15)
-
+    # Generate grids starting directly at L_min, R_min, and t_min
+    n_points = 50
+    L_range = np.linspace(L_min, L_max, n_points)
+    R_range = np.linspace(R_min, R_max, n_points)
+    t_range = np.linspace(t_min, t_max, n_points)
     valid, invalid, best = evaluate_design_space(rho, L_range, R_range, t_range)
 
     if best is not None:
