@@ -2,7 +2,7 @@ import math
 import itertools
 import numpy as np
 import matplotlib.pyplot as plt
-from WP5_eulerbuckling import *
+from eulerbuckling import *
 from shell_buckling import *
 
 
@@ -29,7 +29,7 @@ def check_criteria(L, R, t):#this function returns True if every criteria / requ
     k = k_calculator(lmbd, L, R, t, v) #shell's buckling coefficient
     Q = Q_calculator(p, E, R, t) #shell's buckling parameter
 
-    if compressive_stress > sigma_cr_shell_buckling_calculator(Q, E, v, k):
+    if compressive_stress > sigma_cr_shell_buckling_calculator(Q, E, v, k, t, L):
         return False
 
     return True #passed everything
