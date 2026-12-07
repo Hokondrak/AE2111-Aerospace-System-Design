@@ -1,34 +1,29 @@
-from math import pi, e, sqrt
-from WP5_shell.euler_buckling import *
+from math import pi, exp, sqrt
+from euler_buckling import *
 
-#functions for shell buckling calculations and parameters
 
 def Q_calculator(p, E, R, t1):
-    Q = (p/E) * (R ** 2 / t1**2)
-    return(Q)
+    return (p / E) * (R**2 / t1**2)
+
 
 def min_lambda_calculator(R, t1, L, v):
-    min_lambda = sqrt((12/pi**4) * (L ** 4 / (R ** 2 * t1 ** 2)) * (1 - v ** 2))
-    return(min_lambda)
+    return sqrt((12 / pi**4) * (L**4 / (R**2 * t1**2)) * (1 - v**2))
+
 
 def k_calculator(lmbd, L, R, t1, v):
-    k = lmbd + (12/(pi **4)) * (L ** 4 /(R * R * t1 * t1)) * (1- v ** 2) * (1/lmbd)
-    return(k)
+    return lmbd + (12 / pi**4) * (L**4 / (R**2 * t1**2)) * (1 - v**2) * (1 / lmbd)
+
 
 def sigma_cr_shell_buckling_calculator(Q, E, v, k, t1, L):
-    sigma_cr_shell_buckling = (1.983 - 0.983*e**(-23.14 * Q)) * k * (pi * pi * E / (12*(1-v**2))) * (t1 * t1 / (L*L))
+    return (1.983 - 0.983 * exp(-23.14 * Q)) * k * (pi**2 * E / (12 * (1 - v**2))) * (t1**2 / L**2)
 
-    return(sigma_cr_shell_buckling)
 
-def shell_buckling_check(L, R, t, area, E, v, SF, F_applied_compressible):
-    p = 1 #pressure difference
-    lmbd = min_lambda_calculator(R, t, L, v) #(shell's slenderness ratio?)
-    k = k_calculator(lmbd, L, R, t, v) #shell's buckling coefficient
-    Q = Q_calculator(p, E, R, t) #shell's buckling parameter
+def shell_buckling_check(L, R, t, area, E, v, SF, F_applied_compressible, p=1):
+    lmbd = min_lambda_calculator(R, t, L, v)
+    k = k_calculator(lmbd, L, R, t, v)
+    Q = Q_calculator(p, E, R, t)
 
     compressive_stress = applied_compressive_stress(F_applied_compressible, SF, area)
+    sigma_cr = sigma_cr_shell_buckling_calculator(Q, E, v, k, t, L)
 
-    if compressive_stress > sigma_cr_shell_buckling_calculator(Q, E, v, k, t, L):
-        return False #failed
-
-    return True #passed
+    return compressive_stress <= sigma_cr
