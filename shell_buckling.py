@@ -7,7 +7,7 @@ E = 0 # shell's young modulus
 #constants for shell
 t1 = 0 #shell wall thickness
 L = 0 #shell length
-R= 0 #shell radius
+R= 0 #shell radiuss
 p = 0 #pressure difference
 
 #calculation pressure parameter Q
