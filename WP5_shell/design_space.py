@@ -112,7 +112,7 @@ if __name__ == "__main__":
     t_min, t_max = 0.1, 10
 
     # Generate grids starting directly at L_min, R_min, and t_min
-    n_points = 50
+    n_points = 20
     L_range = np.linspace(L_min, L_max, n_points)
     R_range = np.linspace(R_min, R_max, n_points)
     t_range = np.linspace(t_min, t_max, n_points)
