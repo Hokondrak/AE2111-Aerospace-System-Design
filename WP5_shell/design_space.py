@@ -2,18 +2,13 @@ import math
 import itertools
 import numpy as np
 import matplotlib.pyplot as plt
-from WP5_eulerbuckling import *
+from eulerbuckling import *
+from shell_buckling import *
 
 
 def cylinder_mass(rho, L, R, t):
     return cylinder_cross_sectional_area(R, t) * L * rho
 
-
-F_max_compressible = 200
-
-
-F_applied_compressible = 200
-SF = 1.5
 def check_criteria(L, R, t):#this function returns True if every criteria / requirement / failure mode is passed and False if not
     I = cylinder_I(R, t)
     area = cylinder_cross_sectional_area(R, t)
@@ -26,9 +21,16 @@ def check_criteria(L, R, t):#this function returns True if every criteria / requ
         return False
 
     #pressure stuff:
+    
 
+    #shell buckling
+    p = 1 #pressure difference
+    lmbd = min_lambda_calculator(R, t, L, v) #(shell's slenderness ratio?)
+    k = k_calculator(lmbd, L, R, t, v) #shell's buckling coefficient
+    Q = Q_calculator(p, E, R, t) #shell's buckling parameter
 
-
+    if compressive_stress > sigma_cr_shell_buckling_calculator(Q, E, v, k, t, L):
+        return False
 
     return True #passed everything
 
@@ -99,8 +101,11 @@ def plot_design_space(valid_points, invalid_points, min_mass_config):
 
 if __name__ == "__main__":
     # Material density [kg/m^3] (e.g., aluminum ~2700)
-    rho = 2700.0
-    E = 250
+    rho = 2700.0    #Al2219-T87 : 2.855 * 10^3 kg/m^3 , Ti-6Al-4V : 4.43 * 10^3 kg/m^3
+    E = 250 * 10**6 #Al2219-T87 : 73.85 * 10^9 Pa , Ti-6Al-4V : 114.5 * 10^9 Pa
+    v= 0.5 #Al2219-T87 : 0.3365 , TI-6AL-4V : 0.34
+    F_applied_compressible = 200
+    SF = 1.5
 
     # Define design variable ranges (adjust bounds and resolution as needed)
     L_range = np.linspace(0.5, 2.0, 15)

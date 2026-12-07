@@ -1,12 +1,5 @@
 import numpy as np
 
-
-
-
-
-
-
-
 ### Meteoroid Impact depth formula:
 
 #t = projectile penetration depth [cm]

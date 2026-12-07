@@ -3,7 +3,7 @@ import math
 def critical_euler_buckling_stress(E, I, A, L):
     return math.pi**2 * E * I / (A * L**2)
 
-def allowable_stress(Fmax, safety_factor, cross_sectional_area):
+def applied_compressive_stress(Fmax, safety_factor, cross_sectional_area):
     return Fmax * safety_factor / cross_sectional_area
 
 def cylinder_I(R, t):
