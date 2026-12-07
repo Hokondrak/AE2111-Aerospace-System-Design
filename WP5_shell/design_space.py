@@ -2,47 +2,52 @@ import math
 import itertools
 import numpy as np
 import matplotlib.pyplot as plt
-from eulerbuckling import *
-from shell_buckling import *
 
+from euler_buckling import *
+from shell_buckling import *
+from pressure_calc import *
+
+class Material():
+    def __init__(self, rho, E, sigma_yield, poissonratio):
+        self.rho = rho
+        self.E = E
+        self.sigma_yield = sigma_yield
+        self.poissonratio = poissonratio
 
 def cylinder_mass(rho, L, R, t):
     return cylinder_cross_sectional_area(R, t) * L * rho
 
-def check_criteria(L, R, t):#this function returns True if every criteria / requirement / failure mode is passed and False if not
+def check_criteria(L, R, t, material):#this function returns True if every criteria / requirement / failure mode is passed and False if not
     I = cylinder_I(R, t)
     area = cylinder_cross_sectional_area(R, t)
     
     #euler buckling:
-    sigma_CR_euler_buckling = critical_euler_buckling_stress(E, I, area, L)
-    compressive_stress = applied_compressive_stress(F_applied_compressible, SF, area)
-
-    if compressive_stress > sigma_CR_euler_buckling:
+    if not euler_buckling_check(L, R, t, material.E, I, area, SF, F_applied_compressible):
         return False
 
     #pressure stuff:
-    
+    if not pressure_check(L, R, t, p, material.sigma_yield, SF):
+        return False
 
     #shell buckling
-    p = 1 #pressure difference
-    lmbd = min_lambda_calculator(R, t, L, v) #(shell's slenderness ratio?)
-    k = k_calculator(lmbd, L, R, t, v) #shell's buckling coefficient
-    Q = Q_calculator(p, E, R, t) #shell's buckling parameter
+    if not shell_buckling_check(L, R, t, area, material.E, material.poissonratio, SF, F_applied_compressible):
+        return False
 
-    if compressive_stress > sigma_cr_shell_buckling_calculator(Q, E, v, k, t, L):
+    #extra check that applied stress < yield stress:
+    if applied_compressive_stress(F_applied_compressible, SF, area) > material.sigma_yield:
         return False
 
     return True #passed everything
 
 
-def evaluate_design_space(rho, L_vals, R_vals, t_vals):
+def evaluate_design_space(material, L_vals, R_vals, t_vals):
     valid_points = []    # Stores (L, R, t, mass)
     invalid_points = []  # Stores (L, R, t)
 
     # Evaluate every combination in the 3D grid
     for L, R, t in itertools.product(L_vals, R_vals, t_vals):
-        if check_criteria(L, R, t):
-            m = cylinder_mass(rho, L, R, t)
+        if check_criteria(L, R, t, material):
+            m = cylinder_mass(material.rho, L, R, t)
             valid_points.append((L, R, t, m))
         else:
             invalid_points.append((L, R, t))
@@ -94,19 +99,7 @@ def plot_design_space(valid_points, invalid_points, min_mass_config):
     plt.tight_layout()
     plt.show()
 
-
-
-    
-
-
-if __name__ == "__main__":
-    # Material density [kg/m^3] (e.g., aluminum ~2700)
-    rho = 2700.0
-    E = 250 * 10**6
-    v= 0.5 #shell's Poisson ratio
-    F_applied_compressible = 200000000
-    SF = 1.5
-    
+def main(material):
     L_min, L_max = 3.15, 10.00
     R_min, R_max = 0.467, 2.5
     t_min, t_max = 0.1, 10
@@ -116,7 +109,7 @@ if __name__ == "__main__":
     L_range = np.linspace(L_min, L_max, n_points)
     R_range = np.linspace(R_min, R_max, n_points)
     t_range = np.linspace(t_min, t_max, n_points)
-    valid, invalid, best = evaluate_design_space(rho, L_range, R_range, t_range)
+    valid, invalid, best = evaluate_design_space(material, L_range, R_range, t_range)
 
     if best is not None:
         print(f"Minimum Mass Configuration Found:")
@@ -128,3 +121,11 @@ if __name__ == "__main__":
         print("No combinations passed all 3 checks.")
 
     plot_design_space(valid, invalid, best)
+
+#if __name__ == "__main__":
+aluminum = Material(2840, 72 * 10**9, 331 * 10**6, 0.3365)
+titanium = Material(4410, 110 * 10**9, 786 * 10**6, 0.34)
+
+F_applied_compressible = 200000000
+SF = 1.5
+main(aluminum)

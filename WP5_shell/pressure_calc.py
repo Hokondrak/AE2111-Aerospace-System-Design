@@ -38,7 +38,7 @@ def von_mises_cap_flat(p, R, t_cap, nu, edge="simply_supported"):
     return np.sqrt(sigma_r**2 - sigma_r * sigma_t + sigma_t**2)
 
 
-def check_internal_pressure(L, R, t, p=5e5, sigma_y=393e6, SF=1.5):
+def pressure_check(L, R, t, p=5e5, sigma_y=393e6, SF=1.5):
     """
     Returns True if the cylinder wall thickness t withstands internal pressure p
     with safety factor SF against yielding (von Mises criterion).
@@ -48,4 +48,4 @@ def check_internal_pressure(L, R, t, p=5e5, sigma_y=393e6, SF=1.5):
 
     sigma_vm = von_mises_stress(p, R, t)
     sigma_allow = sigma_y / SF
-    return bool(sigma_vm <= sigma_allow)
+    return bool(sigma_vm <= sigma_allow) #True = passed the check so its good enough
