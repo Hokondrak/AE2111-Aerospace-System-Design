@@ -14,5 +14,6 @@ import numpy as np
 #v_p = impact velocity [km/s]
 #rho_p = projectile density [g/cm^3]
 #k = cnst (mateiral)
-def impact_depth():
-    return t = K * m_p**(0.352) * v_p**(0.875) * rho_p**(0.167)
+
+def impact_depth(K, m_p,v_p,rho_p):
+    return K * m_p**(0.352) * v_p**(0.875) * rho_p**(0.167)
