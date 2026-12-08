@@ -8,7 +8,7 @@ small 2-D arrays, one major radius R at a time (~2.2 M configurations, ~20 MB pe
     (b) R vs R_skin  lightest passing tanks + shell mass in each bin
     (c) R vs mass    lightest passing design at each R, split into tanks and shell
 
-Run:  python shell/plot.py  ->  shell/design_space_overview.{pdf,png}, and a LaTeX caption on stdout.
+Run:  python WP5_shell/plot.py  ->  WP5_shell/design_space_overview.{pdf,png}, and a LaTeX caption on stdout.
 """
 import sys
 from pathlib import Path
