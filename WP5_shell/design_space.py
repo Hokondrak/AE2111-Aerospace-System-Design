@@ -17,18 +17,14 @@ class Material:
     poissonratio: float # Poisson's ratio [-]
 
 
-def cylinder_mass(rho, L, R, t):
-    return cylinder_cross_sectional_area(R, t) * L * rho
-
-
 def check_criteria(L, R, t, material, p, F_comp, SF):
     """Returns True if every requirement / failure mode passes."""
     # Guard against physically impossible wall thickness (t >= R)
     if t >= R or t <= 0 or R <= 0 or L <= 0:
         return False
 
-    I = cylinder_I(R, t)
-    area = cylinder_cross_sectional_area(R, t)
+    I = cylinder_I(R, t, is_thinwalled)
+    area = cylinder_cross_sectional_area(R, t, is_thinwalled)
 
     # 1. Euler buckling
     if not euler_buckling_check(L, R, t, material.E, I, area, SF, F_comp):
@@ -46,6 +42,10 @@ def check_criteria(L, R, t, material, p, F_comp, SF):
     if applied_compressive_stress(F_comp, SF, area) > material.sigma_yield:
         return False
 
+    # 5. thin walled check
+    if t > R/10:
+        return False
+
     return True
 
 
@@ -55,7 +55,7 @@ def evaluate_design_space(material, L_vals, R_vals, t_vals, p, F_comp, SF):
 
     for L, R, t in itertools.product(L_vals, R_vals, t_vals):
         if check_criteria(L, R, t, material, p, F_comp, SF):
-            m = cylinder_mass(material.rho, L, R, t)
+            m = cylinder_mass(material.rho, L, R, t, is_thinwalled)
             valid_points.append((L, R, t, m))
         else:
             invalid_points.append((L, R, t))
@@ -113,9 +113,9 @@ def plot_design_space(material, valid_points, invalid_points, min_mass_config, b
 
 def run_comparison(materials, p, F_comp, SF):
     # Design bounds (keep t_max < R_min or rely on the t >= R guard inside check_criteria)
-    L_min, L_max = 3.15, 10.00
-    R_min, R_max = 0.467, 2.50
-    t_min, t_max = 0.005, 0.45
+    L_min, L_max = 3.15, 100.00
+    R_min, R_max = 0.001, 2.7 #0.467, 2.50
+    t_min, t_max = 0.0001, 0.45
 
     bounds = ((L_min, L_max), (R_min, R_max), (t_min, t_max))
 
@@ -145,10 +145,13 @@ if __name__ == "__main__":
     materials = [
         Material("Aluminum 2219-T87", 2840, 72e9, 331e6, 0.3365),
         Material("Titanium 6Al-4V", 4410, 110e9, 786e6, 0.34),
+        Material("Carbon fiber", 1930, 100e9, 500e6, 0.27)
+        #Material("polycarbonate (plastic)")
     ]
 
     p_internal = 5e5            # Internal pressure [Pa]
-    F_applied_compressible = 2e8 # Compressive load [N]
+    F_applied_compressible = 6*9.81*2282 # Compressive load [N]
     SF = 1.5                    # Safety factor [-]
+    is_thinwalled = False
 
     run_comparison(materials, p_internal, F_applied_compressible, SF)

@@ -170,7 +170,7 @@ def plot_thickness_diameter_feasibility(
     )
 
     fig, ax = plt.subplots(figsize=(9, 6))
-    cmap = mcolors.ListedColormap(['#e74c3c', '#2ecc71'])
+    cmap = mcolors.ListedColormap(["#e74c3c", "#2ecc71"])
 
     ax.pcolormesh(
         D_grid,
@@ -179,8 +179,8 @@ def plot_thickness_diameter_feasibility(
         cmap=cmap,
         vmin=0,
         vmax=1,
-        shading='nearest',
-        edgecolors='white',
+        shading="nearest",
+        edgecolors="white",
         linewidth=1.5,
         alpha=0.85,
     )
@@ -190,12 +190,12 @@ def plot_thickness_diameter_feasibility(
             ax.text(
                 D_inner_mm[j],
                 thickness_mm[i],
-                f'{MS_grid[i, j]:.2f}',
-                ha='center',
-                va='center',
-                color='black',
+                f"{MS_grid[i, j]:.2f}",
+                ha="center",
+                va="center",
+                color="black",
                 fontsize=8,
-                fontweight='bold',
+                fontweight="bold",
             )
 
     ax.set_xticks(D_inner_mm)
@@ -204,8 +204,8 @@ def plot_thickness_diameter_feasibility(
     step_t = thickness_mm[1] - thickness_mm[0] if len(thickness_mm) > 1 else 0.05
     ax.set_ylim(thickness_mm[0] - step_t / 2, thickness_mm[-1] + step_t / 2)
 
-    ax.set_xlabel('Inner Diameter $D_{inner}$ [mm]', fontsize=12)
-    ax.set_ylabel('Thickness [mm]', fontsize=12)
+    ax.set_xlabel("Inner Diameter $D_{inner}$ [mm]", fontsize=12)
+    ax.set_ylabel("Thickness [mm]", fontsize=12)
     ax.set_title(
         f'Thickness-Diameter Feasibility (M = {M}, N = {N}, SF = {safety_factor})',
         fontsize=13,
@@ -216,7 +216,7 @@ def plot_thickness_diameter_feasibility(
         plt.Rectangle((0, 0), 1, 1, color='#e74c3c', alpha=0.85, label='Fail (MS < 0)'),
     ]
 
-    ax.legend(handles=legend_handles, loc='upper right')
+    ax.legend(handles=legend_handles, loc="upper right")
     plt.tight_layout()
     plt.show()
 
