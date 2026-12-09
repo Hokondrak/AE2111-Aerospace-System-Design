@@ -149,10 +149,11 @@ if __name__ == "__main__":
     materials = [
         Material("Aluminum 2219-T87", 2840, 72e9, 331e6, 0.3365),
         Material("Titanium 6Al-4V", 4410, 110e9, 786e6, 0.34),
+        Material("Carbon fiber", 1930, 100e9, 500e6, 0.27)
     ]
 
     p_internal = 5e5            # Internal pressure [Pa]
-    F_applied_compressible = 2e6 # Compressive load [N]
+    F_applied_compressible = 6*9.81*2282 # Compressive load [N]
     SF = 1.5                    # Safety factor [-]
 
     run_comparison(materials, p_internal, F_applied_compressible, SF)
