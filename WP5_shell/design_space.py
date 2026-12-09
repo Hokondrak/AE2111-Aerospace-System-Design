@@ -17,10 +17,6 @@ class Material:
     poissonratio: float # Poisson's ratio [-]
 
 
-def cylinder_mass(rho, L, R, t):
-    return cylinder_cross_sectional_area(R, t) * L * rho
-
-
 def check_criteria(L, R, t, material, p, F_comp, SF):
     """Returns True if every requirement / failure mode passes."""
     # Guard against physically impossible wall thickness (t >= R)
@@ -59,7 +55,7 @@ def evaluate_design_space(material, L_vals, R_vals, t_vals, p, F_comp, SF):
 
     for L, R, t in itertools.product(L_vals, R_vals, t_vals):
         if check_criteria(L, R, t, material, p, F_comp, SF):
-            m = cylinder_mass(material.rho, L, R, t)
+            m = cylinder_mass(material.rho, L, R, t, is_thinwalled)
             valid_points.append((L, R, t, m))
         else:
             invalid_points.append((L, R, t))
