@@ -46,6 +46,10 @@ def check_criteria(L, R, t, material, p, F_comp, SF):
     if applied_compressive_stress(F_comp, SF, area) > material.sigma_yield:
         return False
 
+    # 5. thin walled check
+    if t > R/10:
+        return False
+
     return True
 
 
@@ -113,9 +117,9 @@ def plot_design_space(material, valid_points, invalid_points, min_mass_config, b
 
 def run_comparison(materials, p, F_comp, SF):
     # Design bounds (keep t_max < R_min or rely on the t >= R guard inside check_criteria)
-    L_min, L_max = 3.15, 10.00
-    R_min, R_max = 0.467, 2.50
-    t_min, t_max = 0.005, 0.45
+    L_min, L_max = 3.15, 100.00
+    R_min, R_max = 0.01, 5 #0.467, 2.50
+    t_min, t_max = 0.0001, 0.45
 
     bounds = ((L_min, L_max), (R_min, R_max), (t_min, t_max))
 
@@ -148,7 +152,7 @@ if __name__ == "__main__":
     ]
 
     p_internal = 5e5            # Internal pressure [Pa]
-    F_applied_compressible = 2e8 # Compressive load [N]
+    F_applied_compressible = 2e6 # Compressive load [N]
     SF = 1.5                    # Safety factor [-]
 
     run_comparison(materials, p_internal, F_applied_compressible, SF)
