@@ -163,17 +163,23 @@ m_wet = 2282  # [kg] BOL wet mass (mbol in sc-model/spacecraft.py)
 def launch_stress(t_skin, R_skin):
     return SF * force(m_wet) / cylinder_A(R_skin, t_skin)
 
-# Tanks + shell: ranges cover the passing designs plus a fringe of failing ones
+def mesh(lo, hi, step):
+    """Evenly spaced values from lo to hi, both included, with the given step."""
+    return np.linspace(lo, hi, int(round((hi - lo) / step)) + 1)
 
-R_range      = np.linspace(0.46, 1.5, 53)       # torus major radius [m], 0.02 m steps
-r_range      = np.linspace(0.18, 0.45, 136)     # torus minor radius [m], 0.002 m steps
-t_range      = np.linspace(1e-3, 10e-3, 181)    # tank wall thickness [m], 0.05 mm steps
-t_skin_range = np.linspace(0.5e-3, 5e-3, 91)    # cylinder wall thickness [m], 0.05 mm steps
+# Tanks + shell: ranges cover the passing designs of every material plus a fringe of failing ones.
+# Wall thicknesses start at t_min, since thinner walls cannot be manufactured.
+# The R and r steps must stay whole multiples of the t step (plot.py bins R_skin = R - r - t on that lattice).
+# The aluminium mass is flat for R >= 1 m; widening R beyond 1.5 m was checked and only adds heavier designs.
+R_range      = mesh(0.46, 1.5, 0.02)        # torus major radius [m]
+r_range      = mesh(0.18, 0.45, 0.002)      # torus minor radius [m]
+t_range      = mesh(t_min, 10e-3, 0.05e-3)  # tank wall thickness [m]
+t_skin_range = mesh(t_min, 5e-3, 0.05e-3)   # cylinder wall thickness [m]
 
 # Shell on its own: every cylinder radius and length the torus could leave for it
-R_skin_range      = np.linspace(0.04, 1.3, 127)    # cylinder radius [m], 0.01 m steps
-L_range           = np.linspace(1.5, 2.3, 81)      # cylinder length [m], 0.01 m steps
-t_skin_range_fine = np.linspace(0.5e-3, 5e-3, 451) # cylinder wall thickness [m], 0.01 mm steps (cheap in 3D)
+R_skin_range      = mesh(0.04, 1.3, 0.01)       # cylinder radius [m]
+L_range           = mesh(1.5, 2.3, 0.01)        # cylinder length [m]
+t_skin_range_fine = mesh(t_min, 5e-3, 0.01e-3)  # cylinder wall thickness [m] (cheap in 3D)
 
 
 #evaluate all points for the above formulas, to see passing combinations.
@@ -326,9 +332,11 @@ def report(res):
     for name, u in use_best.items():
         print(f"    {name:<24} {u:>5.0%}")
 
-    for name, value, values in [("R", res.R_best, R_range), ("r", res.r_best, r_range),
-                                ("t", res.t_best, t_range), ("t_skin", res.t_skin_best, t_skin_range)]:
-        if value in (values[0], values[-1]):
+    # t and t_skin start at t_min, a requirement rather than a mesh choice, so only their upper edge is flagged
+    for name, value, values, lower_is_limit in [("R", res.R_best, R_range, False), ("r", res.r_best, r_range, False),
+                                                ("t", res.t_best, t_range, True),
+                                                ("t_skin", res.t_skin_best, t_skin_range, True)]:
+        if value == values[-1] or (value == values[0] and not lower_is_limit):
             print(f"  note: {name} is at the edge of its mesh range, widen it to check for a lighter design")
 
 
