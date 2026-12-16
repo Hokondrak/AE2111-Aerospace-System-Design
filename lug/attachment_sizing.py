@@ -37,7 +37,7 @@ from matplotlib.patches import Patch, Rectangle
 g = 9.81
 
 #Loads on ONE bracket (Figure 5.4): F = m_panel * a / n_att,  then  B = F + m_a * a
-m_panel = 70.152      # [kg] FILL IN: transverse panel + components + fasteners + share of closing panels
+m_panel = 108.5    # [kg] FILL IN: transverse panel + components + fasteners + share of closing panels
 n_att   = 4         # [-]  FILL IN: number of L-brackets that carry this panel
 a_x = 2 * g         # [m/s^2] FILL IN: lateral launch acceleration
 a_y = 2 * g         # [m/s^2] FILL IN: lateral launch acceleration
@@ -172,8 +172,8 @@ def evaluate(w, L_h, L_v, t, bolt):
 #design space:
 
 # All in metres.
-t_list  = np.arange(1.0e-3, 5.0e-3 + 1e-9, 0.1e-3)   # thickness               1 - 5 mm,  step 0.1 mm
-w_list  = np.arange(10e-3, 60e-3 + 1e-9, 1e-3)       # width                  10 - 60 mm, step 1 mm
+t_list  = np.arange(1.0e-3, 10e-3 + 1e-9, 0.1e-3)   # thickness               1 - 5 mm,  step 0.1 mm
+w_list  = np.arange(10e-3, 120e-3 + 1e-9, 1e-3)       # width                  10 - 60 mm, step 1 mm
 Lh_list = np.arange(5e-3, 40e-3 + 1e-9, 1e-3)        # horizontal flange       5 - 40 mm, step 1 mm
 Lv_list = np.arange(5e-3, 40e-3 + 1e-9, 1e-3)        # vertical flange         5 - 40 mm, step 1 mm
 
